@@ -75,7 +75,6 @@ const blogSchema = new mongoose.Schema({
 
 // Index for better query performance
 blogSchema.index({ status: 1, publishedAt: -1 });
-blogSchema.index({ slug: 1 });
 blogSchema.index({ createdAt: -1 });
 
 // Generate slug from title before saving

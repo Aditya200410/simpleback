@@ -2,7 +2,15 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
+const dns = require('dns');
 require('dotenv').config();
+
+// Configure reliable DNS servers for MongoDB SRV resolution
+try {
+  dns.setServers(['8.8.8.8', '1.1.1.1', '8.8.4.4']);
+} catch (err) {
+  console.warn('Could not set custom DNS servers:', err.message);
+}
 
 // Set default environment variables if not provided
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'simple_admin_jwt_secret_key_2024_secure_token';
@@ -209,13 +217,17 @@ app.use('*', (req, res) => {
 });
 
 // Database connection
-const connectDB = async () => {
+const connectDB = async (retryCount = 0) => {
   try {
     const conn = await mongoose.connect(process.env.MONGODB_URI || "mongodb+srv://lightyagami98k:UN1cr0DnJwISvvgs@cluster0.uwkswmj.mongodb.net/cyber?retryWrites=true&w=majority&appName=Cluster0");
     console.log(`MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
-    console.error('Database connection error:', error);
-    process.exit(1);
+    console.error('Database connection error:', error.message || error);
+    if (retryCount < 5) {
+      console.log(`Retrying database connection in 3 seconds... (Attempt ${retryCount + 1}/5)`);
+      await new Promise(res => setTimeout(res, 3000));
+      return connectDB(retryCount + 1);
+    }
   }
 };
 
