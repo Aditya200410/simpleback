@@ -40,9 +40,9 @@ const createEnrollment = async (req, res) => {
     } = req.body;
 
     // Determine service type
-    const hasCourse = courseId && courseName;
-    const hasGRCService = grcServiceId && grcServiceName;
-    const hasSolution = solutionId && solutionName;
+    const hasCourse = (courseId && courseName) || courseName;
+    const hasGRCService = (grcServiceId && grcServiceName) || grcServiceName;
+    const hasSolution = (solutionId && solutionName) || solutionName;
 
     // Validate required fields based on service type
     if (!fullName || !email || !phone) {
@@ -132,15 +132,15 @@ const createEnrollment = async (req, res) => {
 
     // Add service-specific data
     if (hasCourse) {
-      enrollmentData.courseId = courseId;
+      enrollmentData.courseId = courseId || undefined;
       enrollmentData.courseName = courseName;
       enrollmentData.courseAmount = finalAmount;
     } else if (hasGRCService) {
-      enrollmentData.grcServiceId = grcServiceId;
+      enrollmentData.grcServiceId = grcServiceId || undefined;
       enrollmentData.grcServiceName = grcServiceName;
       enrollmentData.grcServiceAmount = finalAmount;
     } else if (hasSolution) {
-      enrollmentData.solutionId = solutionId;
+      enrollmentData.solutionId = solutionId || undefined;
       enrollmentData.solutionName = solutionName;
       enrollmentData.solutionAmount = finalAmount;
     }
