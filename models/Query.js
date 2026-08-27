@@ -6,7 +6,7 @@ const querySchema = new mongoose.Schema({
     required: [true, 'Full name is required'],
     trim: true,
     maxlength: [100, 'Full name cannot exceed 100 characters'],
-    match: [/^[A-Za-z\s]+$/, 'Full name can only contain letters and spaces']
+    match: [/^[A-Za-z\s.'-]+$/, 'Please enter a valid name']
   },
   email: {
     type: String,
@@ -52,7 +52,7 @@ const querySchema = new mongoose.Schema({
     type: String,
     required: [true, 'Question is required'],
     trim: true,
-    maxlength: [2000, 'Question cannot exceed 2000 characters']
+    maxlength: [5000, 'Question cannot exceed 5000 characters']
   },
   priority: {
     type: String,

@@ -54,9 +54,9 @@ const createQuery = async (req, res) => {
       phone,
       companyName,
       courseId: (hasCourse && resolvedCourse) ? courseId : undefined,
-      courseName: hasCourse ? (resolvedCourse?.title || courseName) : undefined,
+      courseName: resolvedCourse?.title || courseName || undefined,
       grcServiceId: (hasGRC && resolvedService) ? grcServiceId : undefined,
-      grcServiceName: hasGRC ? (resolvedService?.title || grcServiceName) : undefined,
+      grcServiceName: resolvedService?.title || grcServiceName || undefined,
       subject,
       question,
       priority: priority || 'Medium'
