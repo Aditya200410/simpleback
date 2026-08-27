@@ -7,7 +7,7 @@ const enrollmentSchema = new mongoose.Schema({
     required: [true, 'Full name is required'],
     trim: true,
     maxlength: [100, 'Full name cannot exceed 100 characters'],
-    match: [/^[A-Za-z\s]+$/, 'Full name can only contain letters and spaces']
+    match: [/^[A-Za-z\s.'-]+$/, 'Full name can only contain letters and spaces']
   },
   email: {
     type: String,
@@ -20,7 +20,7 @@ const enrollmentSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Phone number is required'],
     trim: true,
-    match: [/^[\+]?\d{8,15}$/, 'Please enter a valid phone number']
+    match: [/^[\+\d\s\(\)\-]{7,25}$/, 'Please enter a valid phone number']
   },
 
   // Course Information
@@ -229,9 +229,9 @@ enrollmentSchema.virtual('isActive').get(function() {
 // Pre-save middleware to set approval date and validate service type
 enrollmentSchema.pre('save', function(next) {
   // Validate that at least one service type is selected
-  const hasCourse = this.courseId && this.courseName;
-  const hasGRCService = this.grcServiceId && this.grcServiceName;
-  const hasSolution = this.solutionId && this.solutionName;
+  const hasCourse = (this.courseId && this.courseName) || this.courseName;
+  const hasGRCService = (this.grcServiceId && this.grcServiceName) || this.grcServiceName;
+  const hasSolution = (this.solutionId && this.solutionName) || this.solutionName;
   
   if (!hasCourse && !hasGRCService && !hasSolution) {
     return next(new Error('At least one service type (course, GRC service, or solution) must be selected'));
