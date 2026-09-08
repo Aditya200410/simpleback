@@ -35,6 +35,12 @@ const studentRoutes = require('./routes/students');
 const blogRoutes = require('./routes/blogs');
 const cookieConsentRoutes = require('./routes/cookieConsentRoutes');
 
+// Models
+const Course = require('./models/Course');
+const Solution = require('./models/Solution');
+const GRCService = require('./models/GRCService');
+const Blog = require('./models/Blog');
+
 const app = express();
 
 // Trust proxy for Nginx/Load Balancers
@@ -103,8 +109,121 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Public courses routes (bypass middleware)
-const Course = require('./models/Course');
+// Auto-Updating Dynamic Sitemap Generator Endpoints
+const generateDynamicSitemapXml = async () => {
+  const SITE_URL = 'https://www.cyberatrix.com';
+  const today = new Date().toISOString().split('T')[0];
+
+  const generateSlug = (title) => {
+    return (title || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  };
+
+  const generateUrlEntry = (loc, lastmod, changefreq, priority) => `  <url>
+    <loc>${loc}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>${changefreq}</changefreq>
+    <priority>${priority}</priority>
+  </url>`;
+
+  const [courses, solutions, grcServices, blogs] = await Promise.all([
+    Course.find().select('courseName slug title updatedAt').catch(() => []),
+    Solution.find().select('title slug updatedAt').catch(() => []),
+    GRCService.find().select('title slug updatedAt').catch(() => []),
+    Blog.find().select('title slug updatedAt').catch(() => [])
+  ]);
+
+  let xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
+        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+
+  <!-- Homepage -->
+${generateUrlEntry(`${SITE_URL}/`, today, 'daily', '1.0')}
+
+  <!-- Main & Key Service Pages -->
+${generateUrlEntry(`${SITE_URL}/all-courses`, today, 'daily', '0.9')}
+${generateUrlEntry(`${SITE_URL}/grc-services`, today, 'weekly', '0.9')}
+${generateUrlEntry(`${SITE_URL}/solutions`, today, 'weekly', '0.9')}
+${generateUrlEntry(`${SITE_URL}/iso-27001`, today, 'weekly', '0.9')}
+${generateUrlEntry(`${SITE_URL}/achieve-iso-27001`, today, 'weekly', '0.9')}
+${generateUrlEntry(`${SITE_URL}/iso-22301`, today, 'weekly', '0.8')}
+${generateUrlEntry(`${SITE_URL}/soc-3`, today, 'weekly', '0.8')}
+${generateUrlEntry(`${SITE_URL}/dpdp-compliance`, today, 'weekly', '0.8')}
+${generateUrlEntry(`${SITE_URL}/about`, today, 'monthly', '0.7')}
+${generateUrlEntry(`${SITE_URL}/contact`, today, 'monthly', '0.8')}
+${generateUrlEntry(`${SITE_URL}/blog`, today, 'weekly', '0.8')}
+${generateUrlEntry(`${SITE_URL}/blog/iso-27001-2022-implementation-guide-startups-smes`, today, 'weekly', '0.9')}
+${generateUrlEntry(`${SITE_URL}/policy`, today, 'yearly', '0.3')}
+${generateUrlEntry(`${SITE_URL}/download-certificate`, today, 'monthly', '0.5')}
+`;
+
+  if (courses.length > 0) {
+    xml += `\n  <!-- Courses (${courses.length}) -->\n`;
+    for (const c of courses) {
+      const slug = c.slug || generateSlug(c.courseName || c.title);
+      const lastmod = c.updatedAt ? new Date(c.updatedAt).toISOString().split('T')[0] : today;
+      xml += generateUrlEntry(`${SITE_URL}/course/${slug}`, lastmod, 'weekly', '0.8') + '\n';
+    }
+  }
+
+  if (grcServices.length > 0) {
+    xml += `\n  <!-- GRC Services (${grcServices.length}) -->\n`;
+    for (const s of grcServices) {
+      const slug = s.slug || generateSlug(s.title);
+      const lastmod = s.updatedAt ? new Date(s.updatedAt).toISOString().split('T')[0] : today;
+      xml += generateUrlEntry(`${SITE_URL}/grc-services/${slug}`, lastmod, 'weekly', '0.8') + '\n';
+    }
+  }
+
+  if (solutions.length > 0) {
+    xml += `\n  <!-- Solutions (${solutions.length}) -->\n`;
+    for (const sol of solutions) {
+      const slug = sol.slug || generateSlug(sol.title);
+      const lastmod = sol.updatedAt ? new Date(sol.updatedAt).toISOString().split('T')[0] : today;
+      xml += generateUrlEntry(`${SITE_URL}/solution/${slug}`, lastmod, 'monthly', '0.7') + '\n';
+    }
+  }
+
+  if (blogs.length > 0) {
+    xml += `\n  <!-- Blog Posts (${blogs.length}) -->\n`;
+    for (const b of blogs) {
+      const slug = b.slug || generateSlug(b.title);
+      const lastmod = b.updatedAt ? new Date(b.updatedAt).toISOString().split('T')[0] : today;
+      xml += generateUrlEntry(`${SITE_URL}/blog/${slug}`, lastmod, 'monthly', '0.6') + '\n';
+    }
+  }
+
+  xml += `\n</urlset>\n`;
+
+  // Also auto-sync to simple/public/sitemap.xml if accessible locally
+  try {
+    const fs = require('fs');
+    const sitemapPath = path.join(__dirname, '../simple/public/sitemap.xml');
+    fs.writeFileSync(sitemapPath, xml);
+  } catch (err) {
+    // Ignore if not local filesystem
+  }
+
+  return xml;
+};
+
+const handleSitemapRequest = async (req, res) => {
+  try {
+    const xml = await generateDynamicSitemapXml();
+    res.header('Content-Type', 'application/xml');
+    res.send(xml);
+  } catch (error) {
+    console.error('Dynamic sitemap error:', error);
+    res.status(500).send('Error generating sitemap');
+  }
+};
+
+app.get('/sitemap.xml', handleSitemapRequest);
+app.get('/api/sitemap.xml', handleSitemapRequest);
 app.get('/api/courses/public', async (req, res) => {
   try {
     const courses = await Course.find()
@@ -152,7 +271,6 @@ app.get('/api/courses/public/:id', async (req, res) => {
 });
 
 // Public solutions routes (bypass middleware)
-const Solution = require('./models/Solution');
 app.get('/api/solutions/public', async (req, res) => {
   try {
     const solutions = await Solution.find()

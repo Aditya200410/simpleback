@@ -445,7 +445,7 @@ const sendEnrollmentConfirmation = async (enrollment) => {
 // Send admin notification email
 const sendAdminNotification = async (enrollment) => {
   const template = emailTemplates.adminNotification(enrollment);
-  const adminEmail = process.env.ADMIN_EMAIL || 'cyberatrix1@gmail.com';
+  const adminEmail = process.env.ADMIN_EMAIL || 'info@cyberatrix.com';
   return await sendEmail(adminEmail, template.subject, template.html, enrollment.email, enrollment.fullName);
 };
 
@@ -519,7 +519,7 @@ const sendRejectionEmail = async (enrollment) => {
 // Send query notification email
 const sendQueryNotification = async (query) => {
   const template = emailTemplates.queryNotification(query);
-  const adminEmail = process.env.ADMIN_EMAIL || 'cyberatrix1@gmail.com';
+  const adminEmail = process.env.ADMIN_EMAIL || 'info@cyberatrix.com';
   return await sendEmail(adminEmail, template.subject, template.html, query.email, query.fullName);
 };
 
