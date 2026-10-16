@@ -2,11 +2,14 @@ const nodemailer = require('nodemailer');
 
 // Create transporter
 const createTransporter = () => {
+  const user = (process.env.EMAIL_USER || 'CyberAtrix1@gmail.com').trim();
+  const pass = (process.env.EMAIL_PASS || '').replace(/\s+/g, '');
   return nodemailer.createTransport({
-    service: 'gmail', // You can change this to other services
+    service: 'gmail',
+    family: 4,
     auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
+      user,
+      pass
     }
   });
 };
@@ -415,9 +418,10 @@ const emailTemplates = {
 const sendEmail = async (to, subject, html, replyTo = null, fromName = null) => {
   try {
     const transporter = createTransporter();
+    const user = (process.env.EMAIL_USER || 'CyberAtrix1@gmail.com').trim();
 
     const mailOptions = {
-      from: fromName ? `"${fromName}" <${process.env.EMAIL_USER}>` : process.env.EMAIL_USER,
+      from: fromName ? `"${fromName}" <${user}>` : `"CyberAtrix" <${user}>`,
       to: to,
       subject: subject,
       html: html
@@ -445,7 +449,7 @@ const sendEnrollmentConfirmation = async (enrollment) => {
 // Send admin notification email
 const sendAdminNotification = async (enrollment) => {
   const template = emailTemplates.adminNotification(enrollment);
-  const adminEmail = process.env.ADMIN_EMAIL || 'info@cyberatrix.com';
+  const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || 'CyberAtrix1@gmail.com';
   return await sendEmail(adminEmail, template.subject, template.html, enrollment.email, enrollment.fullName);
 };
 
@@ -519,7 +523,7 @@ const sendRejectionEmail = async (enrollment) => {
 // Send query notification email
 const sendQueryNotification = async (query) => {
   const template = emailTemplates.queryNotification(query);
-  const adminEmail = process.env.ADMIN_EMAIL || 'info@cyberatrix.com';
+  const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || 'CyberAtrix1@gmail.com';
   return await sendEmail(adminEmail, template.subject, template.html, query.email, query.fullName);
 };
 

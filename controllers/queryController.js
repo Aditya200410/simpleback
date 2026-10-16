@@ -20,8 +20,10 @@ const createQuery = async (req, res) => {
       priority
     } = req.body;
 
+    const resolvedQuestion = (question || req.body.message || '').trim();
+
     // Validate required fields
-    if (!fullName || !email || !subject || !question) {
+    if (!fullName || !email || !subject || !resolvedQuestion) {
       return res.status(400).json({
         success: false,
         message: 'All required fields must be provided'
@@ -58,7 +60,7 @@ const createQuery = async (req, res) => {
       grcServiceId: (hasGRC && resolvedService) ? grcServiceId : undefined,
       grcServiceName: resolvedService?.title || grcServiceName || undefined,
       subject,
-      question,
+      question: resolvedQuestion,
       priority: priority || 'Medium'
     });
 

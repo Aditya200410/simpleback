@@ -13,12 +13,11 @@ const PHONEPE_API_URL = process.env.PHONEPE_API_URL || 'https://api-preprod.phon
 
 // Email configuration
 const EMAIL_CONFIG = {
-  host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-  port: process.env.EMAIL_PORT || 587,
-  secure: false,
+  service: 'gmail',
+  family: 4,
   auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
+    user: (process.env.EMAIL_USER || 'CyberAtrix1@gmail.com').trim(),
+    pass: (process.env.EMAIL_PASS || '').replace(/\s+/g, '')
   }
 };
 
