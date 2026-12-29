@@ -45,6 +45,18 @@ const app = express();
 
 // Trust proxy for Nginx/Load Balancers
 app.set('trust proxy', 1);
+app.disable('etag');
+
+// Prevent HTTP caching on API responses
+app.use('/api', (req, res, next) => {
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    'Pragma': 'no-cache',
+    'Expires': '0',
+    'Surrogate-Control': 'no-store',
+  });
+  next();
+});
 
 // Middleware
 const allowedOrigins = [
